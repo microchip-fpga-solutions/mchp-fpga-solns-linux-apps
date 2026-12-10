@@ -1,8 +1,11 @@
 [Unit]
 Description=Load Motor Control IIO Modules
 DefaultDependencies=no
-Before=sysinit.target
-After=systemd-modules-load.service
+# udevd must be running before the overlay is applied, so that
+# "udevadm settle" in load-motor-modules.sh really waits for udev's
+# alias-based autoload of the mpfs_mc_* modules to finish.
+After=systemd-modules-load.service sys-kernel-config.mount local-fs.target systemd-udevd.service systemd-udev-trigger.service
+Requires=sys-kernel-config.mount
 
 [Service]
 Type=oneshot
@@ -10,4 +13,4 @@ ExecStart=/opt/microchip/motor-control-bldc/scripts/load-motor-modules.sh load
 RemainAfterExit=yes
 
 [Install]
-WantedBy=sysinit.target
+WantedBy=multi-user.target

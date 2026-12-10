@@ -27,6 +27,16 @@ cleanup_and_exit() {
 
 log_msg "Starting Motor Control BLDC initialization..."
 
+# Make sure the motor control modules are loaded before going further.
+# For this oneshot service, "systemctl start" waits if it is still running
+# at boot, returns at once if it already finished, and runs it again if it
+# failed earlier.
+log_msg "Waiting for motor-modules.service..."
+if ! systemctl start motor-modules.service; then
+    cleanup_and_exit "motor-modules.service failed (see: journalctl -u motor-modules)"
+fi
+log_msg "Motor control modules loaded"
+
 # Source ROS2 environment
 log_msg "Sourcing ROS2 Humble environment..."
 source /opt/ros/humble/setup.sh
@@ -43,11 +53,19 @@ else
 fi
 
 # Enable IIO buffer channels for current sensing
-log_msg "Enabling IIO buffer channels..."
-echo 1 > /sys/bus/iio/devices/iio:device0/buffer0/in_current0_en
-echo 1 > /sys/bus/iio/devices/iio:device0/buffer0/in_current1_en
-echo 1 > /sys/bus/iio/devices/iio:device0/buffer0/in_current2_en
-echo 1 > /sys/bus/iio/devices/iio:device0/buffer/enable
+# Find the ADC by name instead of assuming it is iio:device0
+# ("| head -n1" keeps set -e from silently exiting when grep finds nothing)
+ADC_NAME_FILE=$(grep -lx mpfs_mc_adc /sys/bus/iio/devices/iio:device*/name 2>/dev/null | head -n1)
+if [ -z "$ADC_NAME_FILE" ]; then
+    cleanup_and_exit "mpfs_mc_adc IIO device not found - are the motor control modules loaded?"
+fi
+ADC_DIR=$(dirname "$ADC_NAME_FILE")
+
+log_msg "Enabling IIO buffer channels on $ADC_DIR..."
+echo 1 > "$ADC_DIR/buffer0/in_current0_en"
+echo 1 > "$ADC_DIR/buffer0/in_current1_en"
+echo 1 > "$ADC_DIR/buffer0/in_current2_en"
+echo 1 > "$ADC_DIR/buffer/enable"
 log_msg "IIO buffer channels enabled"
 
 # Start subscriber application

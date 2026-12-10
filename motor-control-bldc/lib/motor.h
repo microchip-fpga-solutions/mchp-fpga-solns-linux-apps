@@ -55,8 +55,8 @@ struct BLDCSpecs {
     uint32_t motor_current_mA = 1790;
     uint32_t motor_speed_rpm = 4000;
     uint32_t pole_pairs = 4;
-    uint32_t resistance_mOhm = 1800;
-    uint32_t inductance_uH = 2600;
+    uint32_t resistance_mOhm = 1500;
+    uint32_t inductance_uH = 2100;
     uint32_t switching_freq_kHz = 20;
 };
 

@@ -69,7 +69,11 @@ PHASE_PLOT_C = "#AFE996"
 # ch0 = Speed (from REG_SPEED_BLDC - bldc_speed_filtered_o from BLDC estimator)
 # ch1 = IQ (from REG_IQ_BLDC)
 # ch2 = Current IB (from REG_ADC_IB_BLDC - converted to mV by driver)
-IIO_DEVICE_PATH = find_iio_device_by_name("mpfs_mc_adc") or "/dev/iio:device0"
+# No fallback to /dev/iio:device0: that may be a different IIO device.
+# If the ADC is not found, read_iio() returns no data and the plots stay empty.
+IIO_DEVICE_PATH = find_iio_device_by_name("mpfs_mc_adc")
+if IIO_DEVICE_PATH is None:
+    print("Warning: mpfs_mc_adc IIO device not found - plots will be empty")
 NUM_SAMPLES = 500
 CHANNELS = 3
 BYTES_PER_SAMPLE = 2
@@ -97,8 +101,8 @@ DEFAULT_BLDC_SPECS = {
     'motor_current_mA': 1790,
     'motor_speed_rpm': 4000,
     'pole_pairs': 4,
-    'resistance_mOhm': 1800,
-    'inductance_uH': 2600,
+    'resistance_mOhm': 1500,
+    'inductance_uH': 2100,
     'switching_freq_kHz': 20
 }
 

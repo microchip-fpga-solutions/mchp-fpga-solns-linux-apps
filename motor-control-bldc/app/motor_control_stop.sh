@@ -39,15 +39,23 @@ log_msg "Cleaning up remaining processes..."
 pkill -f "bokeh serve.*gui.py" 2>/dev/null || true
 pkill -f "python.*sub.py" 2>/dev/null || true
 
-# Disable IIO buffer first (must be done before disabling channels)
-log_msg "Disabling IIO buffers..."
-echo 0 > /sys/bus/iio/devices/iio:device0/buffer/enable 2>/dev/null || true
+# Find the ADC by name instead of assuming it is iio:device0
+ADC_NAME_FILE=$(grep -lx mpfs_mc_adc /sys/bus/iio/devices/iio:device*/name 2>/dev/null | head -n1)
+if [ -n "$ADC_NAME_FILE" ]; then
+    ADC_DIR=$(dirname "$ADC_NAME_FILE")
 
-# Disable IIO buffer channels
-echo 0 > /sys/bus/iio/devices/iio:device0/buffer0/in_current0_en 2>/dev/null || true
-echo 0 > /sys/bus/iio/devices/iio:device0/buffer0/in_current1_en 2>/dev/null || true
-echo 0 > /sys/bus/iio/devices/iio:device0/buffer0/in_current2_en 2>/dev/null || true
-log_msg "IIO buffer channels disabled"
+    # Disable IIO buffer first (must be done before disabling channels)
+    log_msg "Disabling IIO buffers on $ADC_DIR..."
+    echo 0 > "$ADC_DIR/buffer/enable" 2>/dev/null || true
+
+    # Disable IIO buffer channels
+    echo 0 > "$ADC_DIR/buffer0/in_current0_en" 2>/dev/null || true
+    echo 0 > "$ADC_DIR/buffer0/in_current1_en" 2>/dev/null || true
+    echo 0 > "$ADC_DIR/buffer0/in_current2_en" 2>/dev/null || true
+    log_msg "IIO buffer channels disabled"
+else
+    log_msg "Warning: mpfs_mc_adc IIO device not found, skipping IIO buffer disable"
+fi
 
 # Restore default kernel log level
 dmesg -n 7
